@@ -12,6 +12,304 @@
     }
   ],
   "paths": {
+    "/api/v1/asistente/preguntas": {
+      "post": {
+        "tags": [
+          "Asistente"
+        ],
+        "summary": "Preguntar al asistente",
+        "description": "Responde en español preguntas sobre el negocio con datos de tus puntos de venta: ventas, cortes y turnos, formas de pago, productos, meseros, cancelaciones, descuentos y más. Solo consulta; nunca modifica nada.\n\nPara una pregunta de seguimiento («¿y el domingo?») envía el `conversacionId` de la respuesta anterior. Si tu cuenta tiene varios puntos de venta y la pregunta no dice cuál, la respuesta pregunta de cuál sucursal; contesta en la misma conversación.\n\nLa mayoría de las respuestas tardan entre 3 y 15 segundos; el máximo es 90. Para mostrar el avance mientras tanto, envía `Accept: text/event-stream`: la respuesta llega como eventos `accepted`, `status`, `tool_started`, `delta` (el texto de la respuesta mientras se escribe), `delta_reset` (descarta el texto parcial), `answer` (con el mismo cuerpo que esta respuesta y que reemplaza el texto parcial) o `error`, y `done`.\n\nNo responde contraseñas, licencias ni datos personales de clientes.\n\nRequiere el complemento del asistente activo en tu cuenta (403 si no lo tiene). Con la llave de WRestaurant, el uso cuenta contra el límite diario y mensual del complemento (429 al alcanzarlo). Si tu complemento usa tu propia llave de Anthropic, el costo del modelo se cobra en tu cuenta de Anthropic y no hay límite de nuestro lado; si Anthropic rechaza la llave o no tiene saldo, la respuesta es 403 con el motivo.",
+        "operationId": "Preguntar",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsistentePreguntaBody"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsistentePreguntaBody"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsistentePreguntaBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsistenteRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "asistente",
+        "x-fern-sdk-method-name": "preguntar"
+      }
+    },
+    "/api/v1/asistente/conversaciones/{conversacionId}": {
+      "get": {
+        "tags": [
+          "Asistente"
+        ],
+        "summary": "Obtener una conversación",
+        "description": "Devuelve las preguntas y respuestas de una conversación con el asistente, de la más antigua a la más reciente.",
+        "operationId": "GetConversacion",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "conversacionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsistenteConversacionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "asistente",
+        "x-fern-sdk-method-name": "getConversacion"
+      },
+      "delete": {
+        "tags": [
+          "Asistente"
+        ],
+        "summary": "Eliminar una conversación",
+        "description": "Elimina una conversación con el asistente. Ya no se puede consultar ni continuar.",
+        "operationId": "DeleteConversacion",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "conversacionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "asistente",
+        "x-fern-sdk-method-name": "deleteConversacion"
+      }
+    },
     "/api/v1/me/printers": {
       "get": {
         "tags": [
@@ -7634,6 +7932,185 @@
         },
         "additionalProperties": false
       },
+      "AsistenteConversacionDto": {
+        "type": "object",
+        "properties": {
+          "conversacionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string",
+            "nullable": true
+          },
+          "creada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mensajes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsistenteMensajeDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Una conversación con el asistente."
+      },
+      "AsistenteMensajeDto": {
+        "type": "object",
+        "properties": {
+          "mensajeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rol": {
+            "type": "string",
+            "description": "`usuario` o `asistente`.",
+            "nullable": true
+          },
+          "estado": {
+            "type": "string",
+            "description": "`en_curso`, `completado`, `fallido` o `cancelado`.",
+            "nullable": true
+          },
+          "texto": {
+            "type": "string",
+            "description": "La pregunta, o la respuesta con sus avisos al final.",
+            "nullable": true
+          },
+          "tablas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsistenteTablaDto"
+            },
+            "nullable": true
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Un mensaje de la conversación."
+      },
+      "AsistentePreguntaBody": {
+        "required": [
+          "pregunta"
+        ],
+        "type": "object",
+        "properties": {
+          "pregunta": {
+            "type": "string",
+            "description": "La pregunta en lenguaje natural, por ejemplo «¿cuánto vendí ayer?».",
+            "nullable": true
+          },
+          "conversacionId": {
+            "type": "string",
+            "description": "Conversación a continuar, para preguntas de seguimiento («¿y el domingo?»). Sin ella se inicia una conversación nueva y su id viene en la respuesta.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "idCliente": {
+            "type": "string",
+            "description": "Id opcional que genera tu aplicación para no enviar dos veces la misma pregunta: si ya se recibió en esa conversación, la respuesta es 409.",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Pregunta al asistente."
+      },
+      "AsistenteRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "conversacionId": {
+            "type": "string",
+            "description": "Envíalo en la siguiente pregunta para continuar la conversación.",
+            "format": "uuid"
+          },
+          "mensajeId": {
+            "type": "string",
+            "description": "Id de esta respuesta.",
+            "format": "uuid"
+          },
+          "respuesta": {
+            "type": "string",
+            "description": "Texto para mostrar al usuario, en español.",
+            "nullable": true
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Notas para mostrar junto a la respuesta, por ejemplo cuando un total no se pudo confirmar.",
+            "nullable": true
+          },
+          "tablas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsistenteTablaDto"
+            },
+            "description": "Datos consultados para responder, listos para mostrarse como tabla. Puede venir vacío.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Respuesta del asistente."
+      },
+      "AsistenteTablaDto": {
+        "type": "object",
+        "properties": {
+          "sucursal": {
+            "type": "string",
+            "description": "Nombre del punto de venta consultado.",
+            "nullable": true
+          },
+          "proposito": {
+            "type": "string",
+            "description": "Qué se consultó, en pocas palabras.",
+            "nullable": true
+          },
+          "columnas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nombres de las columnas.",
+            "nullable": true
+          },
+          "filas": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": { }
+            },
+            "description": "Valores por fila, en el orden de `columnas` (números, textos, fechas o null).",
+            "nullable": true
+          },
+          "totalFilas": {
+            "type": "integer",
+            "description": "Filas que devolvió la consulta; puede ser mayor que las filas incluidas.",
+            "format": "int32"
+          },
+          "truncada": {
+            "type": "boolean",
+            "description": "true cuando no se incluyen todas las filas."
+          },
+          "columnasCifradas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Columnas cuyo valor está cifrado en el punto de venta y se omite.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Datos que el asistente consultó en un punto de venta."
+      },
       "AssignOrderClientRequest": {
         "type": "object",
         "properties": {
@@ -13268,6 +13745,9 @@
     },
     {
       "name": "Puntos de venta"
+    },
+    {
+      "name": "Asistente"
     }
   ]
 }
