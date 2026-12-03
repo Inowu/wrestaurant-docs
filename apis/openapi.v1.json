@@ -18,7 +18,7 @@
           "Asistente"
         ],
         "summary": "Preguntar al asistente",
-        "description": "Responde en español preguntas sobre el negocio con datos de tus puntos de venta: ventas, cortes y turnos, formas de pago, productos, meseros, cancelaciones, descuentos y más. Solo consulta; nunca modifica nada.\n\nPara una pregunta de seguimiento («¿y el domingo?») envía el `conversacionId` de la respuesta anterior. Si tu cuenta tiene varios puntos de venta y la pregunta no dice cuál, la respuesta pregunta de cuál sucursal; contesta en la misma conversación.\n\nLa mayoría de las respuestas tardan entre 3 y 15 segundos; el máximo es 90. Para mostrar el avance mientras tanto, envía `Accept: text/event-stream`: la respuesta llega como eventos `accepted`, `status`, `tool_started`, `delta` (el texto de la respuesta mientras se escribe), `delta_reset` (descarta el texto parcial), `answer` (con el mismo cuerpo que esta respuesta y que reemplaza el texto parcial) o `error`, y `done`.\n\nNo responde contraseñas, licencias ni datos personales de clientes.\n\nRequiere el complemento del asistente activo en tu cuenta (403 si no lo tiene). Con la llave de WRestaurant, el uso cuenta contra el límite diario y mensual del complemento (429 al alcanzarlo). Si tu complemento usa tu propia llave de Anthropic, el costo del modelo se cobra en tu cuenta de Anthropic y no hay límite de nuestro lado; si Anthropic rechaza la llave o no tiene saldo, la respuesta es 403 con el motivo.",
+        "description": "Responde en español preguntas sobre el negocio con datos de tus puntos de venta: ventas, cortes y turnos, formas de pago, productos, meseros, cancelaciones, descuentos y más. Solo consulta; nunca modifica nada.\n\nPara una pregunta de seguimiento («¿y el domingo?») envía el `conversacionId` de la respuesta anterior. Si tu cuenta tiene varios puntos de venta y la pregunta no dice cuál, la respuesta pregunta de cuál sucursal; contesta en la misma conversación. Si tu aplicación ya sabe qué sucursal se consulta, envía su `licenseKey` y el asistente responde sobre ella sin preguntar.\n\nLa mayoría de las respuestas tardan entre 3 y 15 segundos; el máximo es 90. Para mostrar el avance mientras tanto, envía `Accept: text/event-stream`: la respuesta llega como eventos `accepted`, `status`, `tool_started`, `delta` (el texto de la respuesta mientras se escribe), `delta_reset` (descarta el texto parcial), `answer` (con el mismo cuerpo que esta respuesta y que reemplaza el texto parcial) o `error`, y `done`.\n\nNo responde contraseñas, licencias ni datos personales de clientes.\n\nRequiere el complemento del asistente activo en tu cuenta (403 si no lo tiene). Con la llave de WRestaurant, el uso cuenta contra el límite diario y mensual del complemento (429 al alcanzarlo). Si tu complemento usa tu propia llave de Anthropic, el costo del modelo se cobra en tu cuenta de Anthropic y no hay límite de nuestro lado; si Anthropic rechaza la llave o no tiene saldo, la respuesta es 403 con el motivo.",
         "operationId": "Preguntar",
         "parameters": [
           {
@@ -8016,6 +8016,11 @@
             "type": "string",
             "description": "Id opcional que genera tu aplicación para no enviar dos veces la misma pregunta: si ya se recibió en esa conversación, la respuesta es 409.",
             "format": "uuid",
+            "nullable": true
+          },
+          "licenseKey": {
+            "type": "string",
+            "description": "Licencia opcional del punto de venta a consultar. Con ella el asistente responde sobre esa sucursal sin preguntar cuál; sin ella, si tienes varias, pregunta de cuál. 404 si la licencia no es de tu cuenta.",
             "nullable": true
           }
         },
