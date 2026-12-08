@@ -1087,6 +1087,69 @@
         "x-fern-sdk-method-name": "getPrinters"
       }
     },
+    "/api/v1/me/pos": {
+      "get": {
+        "tags": [
+          "Puntos de venta"
+        ],
+        "summary": "Listar mis puntos de venta",
+        "description": "Devuelve los puntos de venta (licencias) del usuario.",
+        "operationId": "ListPos",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "puntosDeVenta",
+        "x-fern-sdk-method-name": "listPos"
+      }
+    },
     "/api/v1/me/pos/{licenseKey}/encabezado-ticket": {
       "get": {
         "tags": [
@@ -1269,6 +1332,722 @@
         },
         "x-fern-sdk-group-name": "puntosDeVenta",
         "x-fern-sdk-method-name": "updateTicketHeader"
+      }
+    },
+    "/api/v1/me/webhooks": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Listar mis webhooks",
+        "description": "Devuelve las suscripciones del usuario. Filtra por licenseKey o por evento.",
+        "operationId": "ListWebhooks",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "licenseKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evento",
+            "in": "query",
+            "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas).",
+            "schema": {
+              "enum": [
+                "chequeCerrado",
+                "turnoCerrado"
+              ],
+              "type": "string",
+              "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebhookDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "listWebhooks"
+      },
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Crear un webhook",
+        "description": "Suscribe una URL a un evento de un punto de venta. Cada evento nuevo se envía con un POST en menos de un minuto mientras el agente esté conectado; los eventos ocurridos sin conexión se envían al reconectar.\n\nEventos:\n- `chequeCerrado`: una cuenta pagada. `data` tiene la misma forma que una orden de `GET /ordenes`.\n- `turnoCerrado`: un cierre de turno con su reporte de ventas, incluido `resumenTexto` y `resumenHtml` listos para enviar por correo.\n\nCada POST lleva `X-WRestaurant-Signature: t=<unix>,v1=<hex>`, un HMAC-SHA256 con el `secret` sobre `\"<t>.<cuerpo>\"`. El `secret` se devuelve sólo en esta respuesta.\n\nSi la URL responde distinto de 2xx se reintenta con espera creciente (1 min, 5 min, 30 min, 2 h, 6 h). Si responde `410 Gone`, la suscripción se elimina.",
+        "operationId": "CreateWebhook",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookRequest"
+              },
+              "example": {"event":"turnoCerrado","licenseKey":"DS5D2368HCME4O9X","targetUrl":"https://hooks.zapier.com/hooks/catch/123456/abcdef/","description":"Reporte a Zapier"}
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookRequest"
+              },
+              "example": {"event":"turnoCerrado","licenseKey":"DS5D2368HCME4O9X","targetUrl":"https://hooks.zapier.com/hooks/catch/123456/abcdef/","description":"Reporte a Zapier"}
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookRequest"
+              },
+              "example": {"event":"turnoCerrado","licenseKey":"DS5D2368HCME4O9X","targetUrl":"https://hooks.zapier.com/hooks/catch/123456/abcdef/","description":"Reporte a Zapier"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookCreatedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "createWebhook"
+      }
+    },
+    "/api/v1/me/webhooks/{id}": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Obtener un webhook",
+        "description": "Devuelve una suscripción del usuario por su id.",
+        "operationId": "GetWebhook",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "getWebhook"
+      },
+      "put": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Actualizar un webhook",
+        "description": "Cambia la URL, la descripción o el estado de una suscripción. Reactivarla reinicia su contador de fallos.",
+        "operationId": "UpdateWebhook",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookRequest"
+              },
+              "example": {"targetUrl":"https://hooks.zapier.com/hooks/catch/123456/abcdef/","description":"Reporte a Zapier","enabled":true}
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookRequest"
+              },
+              "example": {"targetUrl":"https://hooks.zapier.com/hooks/catch/123456/abcdef/","description":"Reporte a Zapier","enabled":true}
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookRequest"
+              },
+              "example": {"targetUrl":"https://hooks.zapier.com/hooks/catch/123456/abcdef/","description":"Reporte a Zapier","enabled":true}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "updateWebhook"
+      },
+      "delete": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Eliminar un webhook",
+        "description": "Elimina la suscripción y sus entregas pendientes.",
+        "operationId": "DeleteWebhook",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "deleteWebhook"
+      }
+    },
+    "/api/v1/me/webhooks/{id}/prueba": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Enviar un evento de prueba",
+        "description": "Envía a la URL el último evento real del punto de venta (o uno de ejemplo si el agente no está conectado), marcado con `test: true`.",
+        "operationId": "TestWebhook",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTestResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "testWebhook"
+      }
+    },
+    "/api/v1/me/webhooks/{id}/entregas": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Listar entregas de un webhook",
+        "description": "Devuelve las últimas 50 entregas de la suscripción, con su estado e intentos.",
+        "operationId": "ListWebhookDeliveries",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebhookDeliveryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "listWebhookDeliveries"
+      }
+    },
+    "/api/v1/me/webhooks/muestra": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Obtener un evento de muestra",
+        "description": "Devuelve el cuerpo que habría recibido una suscripción para el evento más reciente del punto de venta. Requiere el agente conectado.",
+        "operationId": "GetWebhookSample",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "evento",
+            "in": "query",
+            "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas).",
+            "required": true,
+            "schema": {
+              "enum": [
+                "chequeCerrado",
+                "turnoCerrado"
+              ],
+              "type": "string",
+              "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas)."
+            }
+          },
+          {
+            "name": "licenseKey",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "webhooks",
+        "x-fern-sdk-method-name": "getWebhookSample"
       }
     },
     "/api/v1/productos/{licenseKey}": {
@@ -9212,6 +9991,41 @@
         },
         "additionalProperties": false
       },
+      "CreateWebhookRequest": {
+        "required": [
+          "event",
+          "licenseKey",
+          "targetUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "event": {
+            "enum": [
+              "chequeCerrado",
+              "turnoCerrado"
+            ],
+            "type": "string",
+            "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas)."
+          },
+          "licenseKey": {
+            "type": "string",
+            "description": "License key (16 caracteres) del punto de venta.",
+            "nullable": true
+          },
+          "targetUrl": {
+            "type": "string",
+            "description": "URL https pública que recibirá un POST por cada evento.",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Nota libre para identificar la suscripción.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cuerpo para suscribir una URL a un evento."
+      },
       "CreatedProductDto": {
         "type": "object",
         "properties": {
@@ -12104,6 +12918,56 @@
         },
         "additionalProperties": false
       },
+      "PosDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "licenseKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "IANA id this POS stamps its tickets in; null means the server default.",
+            "nullable": true
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "PrintAttemptDto": {
         "type": "object",
         "properties": {
@@ -13654,6 +14518,230 @@
           }
         },
         "additionalProperties": false
+      },
+      "UpdateWebhookRequest": {
+        "required": [
+          "enabled",
+          "targetUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "targetUrl": {
+            "type": "string",
+            "description": "URL https pública que recibirá los eventos.",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Nota libre para identificar la suscripción.",
+            "nullable": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Activa o desactiva la suscripción. Reactivarla reinicia el contador de fallos."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cuerpo para modificar una suscripción."
+      },
+      "WebhookCreatedDto": {
+        "type": "object",
+        "properties": {
+          "webhook": {
+            "$ref": "#/components/schemas/WebhookDto"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Secreto para verificar la firma X-WRestaurant-Signature. Guárdalo: no se vuelve a mostrar.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Suscripción recién creada. `secret` se muestra sólo esta vez."
+      },
+      "WebhookDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "event": {
+            "enum": [
+              "chequeCerrado",
+              "turnoCerrado"
+            ],
+            "type": "string",
+            "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas)."
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "delivered",
+              "failed"
+            ],
+            "type": "string",
+            "description": "Estado de la entrega: \"pending\" (en cola o reintentando), \"delivered\" o \"failed\" (agotó los reintentos)."
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastStatusCode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Intento de entrega de un evento."
+      },
+      "WebhookDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "licenseKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "event": {
+            "enum": [
+              "chequeCerrado",
+              "turnoCerrado"
+            ],
+            "type": "string",
+            "description": "Evento: \"chequeCerrado\" (cuenta pagada) o \"turnoCerrado\" (cierre de turno con reporte de ventas)."
+          },
+          "targetUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Si está desactivada no se detectan ni se envían eventos para ella."
+          },
+          "disabledReason": {
+            "type": "string",
+            "description": "Motivo por el que el sistema la desactivó, si aplica.",
+            "nullable": true
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastDeliveryStatusCode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Suscripción de una URL a un evento de un punto de venta."
+      },
+      "WebhookEnvelope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "event": {
+            "type": "string",
+            "nullable": true
+          },
+          "licenseKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "posName": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "nullable": true
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "businessName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cuerpo que recibe la URL suscrita. `id` es estable por evento (sirve para descartar\r\nduplicados); `occurredAt` es la hora local del punto de venta."
+      },
+      "WebhookTestResultDto": {
+        "type": "object",
+        "properties": {
+          "succeeded": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Resultado de un envío de prueba."
       }
     },
     "securitySchemes": {
@@ -13750,6 +14838,9 @@
     },
     {
       "name": "Puntos de venta"
+    },
+    {
+      "name": "Webhooks"
     },
     {
       "name": "Asistente"
