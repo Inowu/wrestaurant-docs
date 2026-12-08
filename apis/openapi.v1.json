@@ -1783,7 +1783,7 @@
           "Webhooks"
         ],
         "summary": "Enviar un evento de prueba",
-        "description": "Envía a la URL el último evento real del punto de venta (o uno de ejemplo si el agente no está conectado), marcado con `test: true`.",
+        "description": "Envía a la URL el último evento real del punto de venta (o uno de ejemplo si el agente no está conectado), marcado con `test: true`. El envío queda registrado en las entregas con `isTest: true` y no se reintenta.",
         "operationId": "TestWebhook",
         "parameters": [
           {
@@ -1862,7 +1862,7 @@
           "Webhooks"
         ],
         "summary": "Listar entregas de un webhook",
-        "description": "Devuelve las últimas 50 entregas de la suscripción, con su estado e intentos.",
+        "description": "Devuelve las últimas 50 entregas de la suscripción, con su estado e intentos. Incluye los envíos de prueba, marcados con `isTest: true`.",
         "operationId": "ListWebhookDeliveries",
         "parameters": [
           {
@@ -14612,6 +14612,10 @@
           "nextAttemptAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "isTest": {
+            "type": "boolean",
+            "description": "true si es un envío de prueba («probar»); las pruebas no se reintentan."
           }
         },
         "additionalProperties": false,
