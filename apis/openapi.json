@@ -14722,7 +14722,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Cuerpo que recibe la URL suscrita. `id` es estable por evento (sirve para descartar\r\nduplicados); `occurredAt` es la hora local del punto de venta."
+        "description": "Cuerpo que recibe la URL suscrita. `id` es estable por evento (sirve para descartar\r\nduplicados); `occurredAt` es la hora local del punto de venta con su desfase UTC\r\n(ISO 8601, p. ej. `2026-12-08T22:00:00-06:00`)."
       },
       "WebhookTestResultDto": {
         "type": "object",
