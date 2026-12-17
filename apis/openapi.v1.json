@@ -4712,8 +4712,8 @@
         "tags": [
           "Ordenes abiertas"
         ],
-        "summary": "Renombrar una cuenta abierta",
-        "description": "Cambia el nombre (mesa) de una cuenta abierta y registra el cambio en la bitácora del punto de venta.\n\nEl nombre no puede estar en uso por otra cuenta abierta sin pagar (`code: TABLE_IN_USE`). La cuenta debe estar abierta: no pagada, no cancelada, no en uso en una estación, y sin imprimir (una cuenta impresa solo admite cambios si fue reabierta).",
+        "summary": "Renombrar una cuenta abierta o cambiarla de mesa",
+        "description": "Con `mesa`, cambia el nombre de una cuenta abierta. Con `idMesa`, mueve la cuenta a otra mesa del mapa (clave de `GET /mesas`) como lo hace el punto de venta: la mesa anterior queda libre, la nueva queda ocupada y la cuenta toma el área de la mesa nueva. Las demás cuentas abiertas en la misma mesa (por ejemplo, las de una cuenta dividida) se mueven con ella. Cambiar de mesa no cambia el nombre de la cuenta; para eso envíe también `mesa`. Si la cuenta ocupa varias mesas (por ejemplo, tras juntar cuentas), `idMesaAnterior` indica cuál deja; sin él, deja todas. Ambos cambios se registran en la bitácora del punto de venta.\n\nEl nombre no puede estar en uso por otra cuenta abierta sin pagar (`code: TABLE_IN_USE`). La cuenta debe estar abierta: no pagada, no cancelada, no en uso en una estación, y sin imprimir (una cuenta impresa solo admite cambios si fue reabierta; el punto de venta tampoco permite cambiarla de mesa).\n\nEl cambio de mesa se rechaza si la mesa no existe (`code: MESA_NOT_FOUND`), si la cuenta ya está en ella (`code: MESA_SAME`), si otra cuenta abierta la ocupa (`code: MESA_OCCUPIED`), o si el punto de venta no permite cambiar de mesa (`code: TABLE_CHANGE_DISABLED`).",
         "operationId": "RenameOrder",
         "parameters": [
           {
@@ -4760,17 +4760,20 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RenameOrderRequest"
-              }
+              },
+              "example": {"mesa":null,"idMesa":"107","idMesaAnterior":null,"usuario":"02"}
             },
             "text/json": {
               "schema": {
                 "$ref": "#/components/schemas/RenameOrderRequest"
-              }
+              },
+              "example": {"mesa":null,"idMesa":"107","idMesaAnterior":null,"usuario":"02"}
             },
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/RenameOrderRequest"
-              }
+              },
+              "example": {"mesa":null,"idMesa":"107","idMesaAnterior":null,"usuario":"02"}
             }
           }
         },
@@ -4838,6 +4841,414 @@
         },
         "x-fern-sdk-group-name": "ordenes",
         "x-fern-sdk-method-name": "renameOrder"
+      }
+    },
+    "/api/v1/temp_ordenes/dividir/{licenseKey}/{folio}": {
+      "post": {
+        "tags": [
+          "Ordenes abiertas"
+        ],
+        "summary": "Dividir una cuenta abierta",
+        "description": "Pasa productos de una cuenta abierta a una cuenta nueva, que se cobra por separado. La cantidad admite decimales: una entrada compartida entre cuatro se divide enviando `0.25` en tres llamadas (o una cuenta nueva por persona). Si la cantidad es igual a la de la línea, la línea completa se mueve; si es menor, el resto se queda en la cuenta de origen. Los modificadores acompañan a su producto en la misma proporción y no se pueden mover solos (`code: ITEM_IS_MODIFIER`).\n\nLa cuenta nueva toma el nombre de la de origen con un sufijo (`205-A`, `205-B`…) salvo que se envíe `mesa`, y conserva su mesero, área, turno, mesa del mapa, cliente y descuento general. Un descuento general por importe fijo se reparte entre ambas cuentas según el valor de sus productos. Como lo hace el punto de venta, la cuenta de origen queda con una persona. Ambas cuentas quedan con sus totales recalculados y las líneas de la cuenta de origen se renumeran desde 1.\n\nSe rechaza si la cuenta tiene pagos registrados (`code: ORDER_HAS_PAYMENTS`) o si una cantidad excede la de su línea (`code: SPLIT_QUANTITY_INVALID`). La cuenta debe estar abierta: no pagada, no cancelada, no en uso en una estación, y sin imprimir (una cuenta impresa solo admite cambios si fue reabierta).",
+        "operationId": "SplitOrder",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "licenseKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitOrderRequest"
+              },
+              "example": {"items":[{"movimiento":1,"idProducto":"01015","cantidad":0.25},{"movimiento":3,"idProducto":"04023","cantidad":1}],"mesa":null,"noPersonas":1,"usuario":"02"}
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitOrderRequest"
+              },
+              "example": {"items":[{"movimiento":1,"idProducto":"01015","cantidad":0.25},{"movimiento":3,"idProducto":"04023","cantidad":1}],"mesa":null,"noPersonas":1,"usuario":"02"}
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitOrderRequest"
+              },
+              "example": {"items":[{"movimiento":1,"idProducto":"01015","cantidad":0.25},{"movimiento":3,"idProducto":"04023","cantidad":1}],"mesa":null,"noPersonas":1,"usuario":"02"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitOrderResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "ordenes",
+        "x-fern-sdk-method-name": "splitOrder"
+      }
+    },
+    "/api/v1/temp_ordenes/traspasar/{licenseKey}/{folio}": {
+      "post": {
+        "tags": [
+          "Ordenes abiertas"
+        ],
+        "summary": "Pasar productos a otra cuenta abierta",
+        "description": "Pasa productos de una cuenta abierta a otra cuenta abierta (`folioDestino`), como el traspaso de productos del punto de venta. La cantidad admite decimales: si es igual a la de la línea, la línea completa se mueve; si es menor, el resto se queda en la cuenta de origen. Los modificadores acompañan a su producto en la misma proporción y no se pueden mover solos (`code: ITEM_IS_MODIFIER`).\n\nLos productos se agregan al final de la cuenta destino y las líneas que quedan en la cuenta de origen se renumeran desde 1. Ambas cuentas quedan con sus totales recalculados, cada una con su propio descuento general; mesas y número de personas no cambian. Cada producto pasado se registra en la bitácora del punto de venta.\n\nSe rechaza si el punto de venta no permite pasar productos entre cuentas (`code: TRANSFER_DISABLED`), si la cuenta de origen tiene pagos registrados (`code: ORDER_HAS_PAYMENTS`) o si una cantidad excede la de su línea (`code: SPLIT_QUANTITY_INVALID`). Ambas cuentas deben estar abiertas: no pagadas, no canceladas, no en uso en una estación, y sin imprimir (una cuenta impresa solo admite cambios si fue reabierta); un rechazo por la cuenta destino indica su `folio`.",
+        "operationId": "TransferOrderItems",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "licenseKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferOrderItemsRequest"
+              },
+              "example": {"folioDestino":131,"items":[{"movimiento":2,"idProducto":"03085","cantidad":1}],"usuario":"02"}
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferOrderItemsRequest"
+              },
+              "example": {"folioDestino":131,"items":[{"movimiento":2,"idProducto":"03085","cantidad":1}],"usuario":"02"}
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferOrderItemsRequest"
+              },
+              "example": {"folioDestino":131,"items":[{"movimiento":2,"idProducto":"03085","cantidad":1}],"usuario":"02"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferOrderItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "ordenes",
+        "x-fern-sdk-method-name": "transferOrderItems"
+      }
+    },
+    "/api/v1/temp_ordenes/juntar/{licenseKey}/{folio}": {
+      "post": {
+        "tags": [
+          "Ordenes abiertas"
+        ],
+        "summary": "Juntar cuentas abiertas",
+        "description": "Junta una o más cuentas abiertas (`folios`) en la cuenta del folio de la ruta. Pueden ser de la misma mesa o de mesas diferentes. Los productos pasan a la cuenta y el número de personas se suma. Como lo hace el punto de venta, cada cuenta juntada se elimina (o queda cancelada sin productos si había sido reabierta) y la propina incluida de la cuenta se reinicia. El descuento general que aplica es el de la cuenta que recibe; el de las cuentas juntadas se descarta.\n\nLas mesas de las cuentas juntadas quedan ligadas a la cuenta y se liberan juntas al pagarla.\n\nSe rechaza si el punto de venta no permite juntar cuentas (`code: MERGE_DISABLED`), si sólo permite juntar cuentas del mismo mesero y no lo son (`code: MERGE_DIFFERENT_WAITER`), si una cuenta a juntar tiene pagos (`code: ORDER_HAS_PAYMENTS`). Todas las cuentas deben estar abiertas: no pagadas, no canceladas, no en uso en una estación, y sin imprimir (una cuenta impresa solo admite cambios si fue reabierta).",
+        "operationId": "MergeOrders",
+        "parameters": [
+          {
+            "name": "X-Api-Key",
+            "in": "header",
+            "description": "API key secreta de tu cuenta. Se envía en cada solicitud.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "ejemplo": {
+                "value": "TU_API_KEY"
+              }
+            }
+          },
+          {
+            "name": "licenseKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeOrdersRequest"
+              },
+              "example": {"folios":[128,131],"usuario":"02"}
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeOrdersRequest"
+              },
+              "example": {"folios":[128,131],"usuario":"02"}
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeOrdersRequest"
+              },
+              "example": {"folios":[128,131],"usuario":"02"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeOrdersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Failed Dependency — el worker no pudo ejecutar la operación (error del POS) o no respondió a tiempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-fern-sdk-group-name": "ordenes",
+        "x-fern-sdk-method-name": "mergeOrders"
       }
     },
     "/api/v1/temp_ordenes/cliente/{licenseKey}/{folio}": {
@@ -11061,6 +11472,72 @@
         "additionalProperties": false,
         "description": "Parámetros de medio TSPL de una etiquetadora. Sólo se aplican cuando kind es \"label\";\r\nen una impresora térmica se devuelven con sus valores por defecto y se ignoran al imprimir."
       },
+      "MergeOrdersRequest": {
+        "type": "object",
+        "properties": {
+          "folios": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Folios de las cuentas que se juntan. Sus productos pasan a la cuenta del folio de la ruta y\r\ncada una queda cancelada sin productos. Pueden ser de la misma mesa o de otras mesas.",
+            "nullable": true
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Mesero al que se atribuye la operación en la bitácora. Omitido = `API`.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MergeOrdersResponse": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "folio": {
+            "type": "integer",
+            "description": "Folio de la cuenta que recibe los productos.",
+            "format": "int32"
+          },
+          "foliosAbsorbidos": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Folios juntados: se eliminan, o quedan cancelados si habían sido reabiertos.",
+            "nullable": true
+          },
+          "itemsMovidos": {
+            "type": "integer",
+            "description": "Líneas que pasaron a la cuenta.",
+            "format": "int32"
+          },
+          "noPersonas": {
+            "type": "integer",
+            "description": "Personas de la cuenta: la suma de las cuentas juntadas.",
+            "format": "int32"
+          },
+          "mesas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Mesas que ocupa ahora la cuenta. Las mesas de las cuentas juntadas quedan ligadas a esta\r\ncuenta y se liberan juntas al pagarla.",
+            "nullable": true
+          },
+          "totales": {
+            "$ref": "#/components/schemas/OrderDiscountTotalsDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Resultado de juntar cuentas."
+      },
       "MesaAreaDto": {
         "type": "object",
         "properties": {
@@ -13894,7 +14371,17 @@
         "properties": {
           "mesa": {
             "type": "string",
-            "description": "Nombre de la mesa, texto libre (por ejemplo `M-01` o `Barra 2`).",
+            "description": "Nombre de la cuenta, texto libre (por ejemplo `M-01` o `Barra 2`). Opcional si se\r\nenvía `idMesa`.",
+            "nullable": true
+          },
+          "idMesa": {
+            "type": "string",
+            "description": "Mesa del mapa a la que se mueve la cuenta (clave de `GET /mesas`). La mesa debe estar\r\nlibre; la mesa anterior se libera, la cuenta toma el área de la mesa nueva y las demás\r\ncuentas abiertas en la misma mesa se mueven con ella. El nombre no cambia salvo que se envíe\r\n`mesa`.",
+            "nullable": true
+          },
+          "idMesaAnterior": {
+            "type": "string",
+            "description": "Sólo con `idMesa`, para una cuenta que ocupa varias mesas (por ejemplo, tras juntar\r\ncuentas): la mesa que se deja, como en el punto de venta. Omitido = la cuenta deja todas sus\r\nmesas.",
             "nullable": true
           },
           "usuario": {
@@ -13904,7 +14391,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Nuevo nombre (mesa) de una cuenta abierta."
+        "description": "Nuevo nombre (mesa) de una cuenta abierta, y/o la mesa del mapa a la que se mueve."
       },
       "RenameOrderResponse": {
         "type": "object",
@@ -13923,6 +14410,16 @@
           },
           "mesa": {
             "type": "string",
+            "nullable": true
+          },
+          "idMesaAnterior": {
+            "type": "string",
+            "description": "Mesa del mapa que ocupaba la cuenta antes del cambio; nulo si no tenía o si no se cambió de mesa.",
+            "nullable": true
+          },
+          "idMesa": {
+            "type": "string",
+            "description": "Mesa del mapa que ocupa la cuenta; nulo si no se cambió de mesa.",
             "nullable": true
           }
         },
@@ -13980,6 +14477,113 @@
           }
         },
         "additionalProperties": false
+      },
+      "SplitOrderItem": {
+        "type": "object",
+        "properties": {
+          "movimiento": {
+            "type": "integer",
+            "description": "Número de movimiento de la línea dentro de la cuenta de origen.",
+            "format": "int32"
+          },
+          "idProducto": {
+            "type": "string",
+            "description": "Clave del producto de esa línea.",
+            "nullable": true
+          },
+          "cantidad": {
+            "type": "number",
+            "description": "Cantidad que pasa a la cuenta nueva. Admite decimales (hasta 6): una entrada compartida entre\r\ncuatro se divide enviando `0.25`. Si es igual a la cantidad de la línea, la línea\r\ncompleta se mueve; si es menor, la línea se queda en la cuenta de origen con el resto.\r\nLos modificadores del producto se mueven con él en la misma proporción.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Una línea de la cuenta, o una parte de ella, que pasa a la cuenta nueva."
+      },
+      "SplitOrderNewAccountDto": {
+        "type": "object",
+        "properties": {
+          "folio": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mesa": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalArticulos": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Resumen de la cuenta creada al dividir."
+      },
+      "SplitOrderRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitOrderItem"
+            },
+            "description": "Productos, o partes de productos, que pasan a la cuenta nueva.",
+            "nullable": true
+          },
+          "mesa": {
+            "type": "string",
+            "description": "Nombre de la cuenta nueva. Omitido = el nombre de la cuenta de origen con un sufijo de letra\r\n(`205-A`, `205-B`…), como lo nombra SoftRestaurant.",
+            "nullable": true
+          },
+          "noPersonas": {
+            "type": "integer",
+            "description": "Número de personas de la cuenta nueva. Omitido = 1.",
+            "format": "int32",
+            "nullable": true
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Mesero al que se atribuye la división en la bitácora. Omitido = `API`.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "División de una cuenta abierta: productos que pasan a una cuenta nueva."
+      },
+      "SplitOrderResponse": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "folio": {
+            "type": "integer",
+            "description": "Folio de la cuenta de origen.",
+            "format": "int32"
+          },
+          "itemsMovidos": {
+            "type": "integer",
+            "description": "Líneas escritas en la cuenta nueva, incluidos los modificadores que acompañan a su producto.",
+            "format": "int32"
+          },
+          "cuentaNueva": {
+            "$ref": "#/components/schemas/SplitOrderNewAccountDto"
+          },
+          "totales": {
+            "$ref": "#/components/schemas/OrderDiscountTotalsDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Resultado de dividir una cuenta."
       },
       "StationDto": {
         "type": "object",
@@ -14219,6 +14823,88 @@
               "$ref": "#/components/schemas/TipoDescuentoDto"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TransferOrderDestinationDto": {
+        "type": "object",
+        "properties": {
+          "folio": {
+            "type": "integer",
+            "description": "Folio de la cuenta que recibió los productos.",
+            "format": "int32"
+          },
+          "mesa": {
+            "type": "string",
+            "description": "Nombre (mesa) de la cuenta que recibió los productos.",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "description": "Total de la cuenta destino, ya recalculado.",
+            "format": "double"
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "Subtotal de la cuenta destino, ya recalculado.",
+            "format": "double"
+          },
+          "totalArticulos": {
+            "type": "number",
+            "description": "Número de artículos de la cuenta destino.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TransferOrderItemsRequest": {
+        "type": "object",
+        "properties": {
+          "folioDestino": {
+            "type": "integer",
+            "description": "Folio de la cuenta abierta que recibe los productos.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitOrderItem"
+            },
+            "description": "Líneas a pasar. La cantidad admite decimales; si es igual a la de la línea, la línea completa\r\nse mueve. Los modificadores acompañan a su producto.",
+            "nullable": true
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Usuario que autoriza el traspaso en la bitácora. Omitido = `API`.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cuentas abiertas que se juntan en la cuenta del folio de la ruta."
+      },
+      "TransferOrderItemsResponse": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "folio": {
+            "type": "integer",
+            "description": "Folio de la cuenta de origen.",
+            "format": "int32"
+          },
+          "itemsMovidos": {
+            "type": "integer",
+            "description": "Líneas movidas o copiadas, modificadores incluidos.",
+            "format": "int32"
+          },
+          "cuentaDestino": {
+            "$ref": "#/components/schemas/TransferOrderDestinationDto"
+          },
+          "totales": {
+            "$ref": "#/components/schemas/OrderDiscountTotalsDto"
           }
         },
         "additionalProperties": false
